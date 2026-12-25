@@ -1,0 +1,63 @@
+VALLE GRANDE - versión con ciudad y caballos
+============================================
+CÓMO JUGAR
+ Doble clic en "Valle_Grande_jugar.html" (Chrome, Edge o Firefox). Necesita internet,
+ porque Three.js se descarga de jsdelivr; las armas y el juego ya están dentro del archivo.
+ (Opcional: Jugar.bat / jugar.sh abren la carpeta con un servidor local si tenés Python.)
+
+NOVEDADES
+ · Villa Real: una ciudad antigua (46 casas, plaza con fuente, iglesia con campanario,
+   municipalidad con reloj, saloon, mercado, bebederos y postes para atar caballos).
+   Está marcada con un círculo dorado en el mapa.
+ · Caballos de 8 razas, en granjas, atados en la ciudad y en manadas salvajes:
+   Criollo (bayo), Appaloosa, Pinto, Percherón, Árabe, Frisón, Palomino y Pura sangre.
+   Pastan, caminan y se alejan si te acercás corriendo. Mirá uno de cerca y apretá E para montarlo (W avanzar, Shift galope, A/D girar, E bajar).
+   Los caballos son sólidos: no se los puede atravesar.
+ · El resto (menú de pausa, apuntar con clic derecho, armas únicas) sigue como en tu versión.
+
+
+NUEVO (v4)
+ · Zona nevada al norte del mapa: nieve cayendo, niebla cerrada, árboles blancos y frío (la energía baja más rápido).
+ · Unos 400 animales por zona: granja (vacas Holstein/Hereford/Angus/Jersey, ovejas, cabras, cerdos, gallinas),
+   bosque (ciervos, jabalíes, zorros, conejos) y nieve (lobos, zorro ártico, alces, osos, liebres).
+ · Un secreto turbio en los caminos del valle... no te quedes mirándolo.
+
+CAZA
+ · A los animales se les puede disparar (y pegar). Cada especie tiene su vida: gallina 10, conejo 12, liebre 14,
+   zorros 26-28, oveja y cabra 45, cerdo 65, ciervo y lobo 75, jabalí 90, vaca 140, alce 160, oso 200.
+ · Daño por disparo: pistola 24, Winchester 75, revólver 48, alta potencia 30 y escopeta 8 perdigones de 14.
+   Cabeza = doble; con la distancia pierden hasta la mitad de la fuerza. Puño 7, golpe con el arma 16.
+ · Un animal herido huye. Un lobo o un oso herido te ataca (mordida de 9 y de 22). Si te alejás, se rinde.
+ · El animal abatido cae de costado. Acercate y apretá E (aparece "E · Faenar") para sacar carne fresca:
+   1 a 5 piezas según el tamaño. La carne fresca está en la rueda (Tab): +40 comida, +4 vida, +5 energía.
+ · La mira marca el impacto (punto naranja) y la baja (punto rojo grande).
+
+NUEVO (v5) · RAGDOLL, FAENADO Y CUCHILLOS
+ · Al morir, los animales caen como muñecos de trapo (física propia: cabeza y patas cuelgan y rebotan) y se quedan donde caen.
+ · Faenar (E sobre el cadáver) necesita un cuchillo. Da carne, cuero/piel/lana/plumas, huesos, grasa y, con el cuchillo de caza o el de combate, un trofeo (astas, cuernos, colmillos o garras).
+   El cadáver NO desaparece: queda despellejado en el suelo. El botín se ve en Pausa > Armas y provisiones.
+ · Tres cuchillos únicos, escondidos sobre una caja en su propio campamento:
+     - Cuchillo improvisado: campamento abandonado en el bosque (lento, botín x0,7, sin trofeos).
+     - Cuchillo de caza: puesto de cazador sobre una loma (medio).
+     - Cuchillo de combate: puesto militar abandonado en la nieve (rápido, botín x1,35).
+   También sirven para tajear (clic izquierdo o V). Se eligen en la rueda (Tab).
+ · Créditos de los modelos (CC-BY 4.0, Sketchfab): "Makeshift Knife" (cjsavage56), "Cuchillo" (carlosbarrera_10), "Combat Knife" (DireRaven).
+
+NUEVO (v6) · GUARDADO Y ARMAS NUEVAS
+ · Pausa > Guardar partida (y autoguardado cada 20 s). En la pantalla de inicio aparece "Continuar partida" y volvés donde estabas:
+   posición, vida/comida/energía, armas y municiones, provisiones, botín, objetos ya recogidos, ventanas rotas y animales abatidos/faenados.
+   Se guarda en el navegador (localStorage).
+ · La rueda de armas (Tab) ya sólo muestra las armas que tenés.
+ · Dos armas únicas nuevas: Pistola semiautomática 9 mm (refugio escondido en el bosque) y Fusil de asalto AR-77 A3 (puesto militar en las montañas, fuego automático manteniendo el clic).
+
+NUEVO (v7)
+ · Las 8 armas únicas (revólver, escopeta, alta potencia, 9 mm, AR-77 y los 3 cuchillos) ya no están en casas comunes: cada una está en un lugar especial
+   (ruinas de un fortín, cabaña de leñador, torres de vigilancia, refugio de cazadores, búnkeres militares) sobre una caja. Hay 16 granjas más.
+ · Calidad gráfica adaptativa corregida: ya no se reconstruyen las sombras (eso dejaba la pantalla negra) y sólo baja la resolución interna si va lento de forma sostenida.
+ · Si el navegador pierde el contexto gráfico, la partida se guarda y el juego se recarga solo.
+
+NUEVO (v8)
+ · Caballos: cada uno tiene su velocidad y aguante propios (según la raza y el individuo). Al montar te dice km/h y aguante; al galopar mucho se cansa y sólo trota hasta recuperarse. Polvo al galope.
+ · Hacha de leñador (única): clavada en la pared de una casa de Villa Real. Clic sobre un árbol varias veces para talarlo: cae, queda el tocón y sacás madera.
+ · Gente (unas 90 personas en pueblos, granjas y Villa Real): apuntales con un arma de cerca y levantan las manos; E = asaltar (dinero), dispararles o atacarlos = ragdoll de trapo; E = saquear, X = cargar el cuerpo al hombro / subirlo al caballo (con animación) / bajarlo. Dinero arriba a la derecha.
+ · Más realismo: manos con dedos y manga arremangada, pelaje con sombreado y manchas, suelo con más detalle (tierra, barro cerca del agua), pasto más denso con manchones secos, polvo/nieve al correr.

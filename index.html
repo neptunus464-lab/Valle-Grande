@@ -1,0 +1,751 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>[hidden]{display:none!important}</style></head><body><title>Valle Grande</title>
+<meta name="claude:search" content="Juego de mundo abierto en primera persona para navegador (3D). Mapa enorme de 2,4 km con pueblos, granjas, bosques, caminos, un lago y un valle western. Se ve el cuerpo y las manos al correr, agacharse y tirarse al piso. Cada casa del valle es distinta (cabañas de madera, casas de campo y casas de piedra, con planos, colores, muebles y ventanas propios); las casas del cazador tienen pistola 9 mm y rifle Winchester. Hay tres armas únicas que aparecen una sola vez en todo el valle: un revólver .38 Special en una casa de piedra del primer pueblo, una escopeta en la granja más cercana y una pistola de alta potencia en la casa del cazador del pueblo vecino. Las ventanas se rompen a tiros o a golpes. Todas las rocas son sólidas. Sin teclas numéricas de acceso rápido: las armas, la comida y los botiquines se eligen con la rueda (Tab) y se guardan en el inventario. Se apunta con el clic derecho sostenido (mira firme, FOV más cerrado y menor dispersión), se dispara con clic izquierdo o F, se recarga con R y se golpea con V. Menú de pausa estilo western (Esc o al soltar el mouse) con Reanudar, Armas y provisiones, Mapa del valle, Ajustes (sensibilidad, volumen y calidad gráfica) y Controles; también se abre al inicio con ajustes. Se puede comer, curarse, recuperar energía, romper ventanas y explorar. Hay una ciudad antigua, Villa Real, con plaza, iglesia, municipalidad con reloj y saloon, y caballos de ocho razas (Criollo, Appaloosa, Pinto, Percherón, Árabe, Frisón, Palomino y Pura sangre) que pastan, caminan y huyen si te acercás corriendo, y se pueden montar con E. Hay una zona nevada al norte con nieve cayendo y frío, unos 400 animales de granja, bosque y nieve con varias razas (vacas, ovejas, cabras, cerdos, gallinas, ciervos, jabalíes, zorros, conejos, lobos, alces, osos y liebres) y un secreto turbio en los caminos del valle.">
+<style>
+  :root {
+    --ink: #eef2ea; --ink-dim: #b9c3b4; --ground: #0b1118; --panel: rgba(12, 18, 24, 0.72); --line: rgba(238, 242, 234, 0.22);
+    --accent: #e9b949; --warn: #e5694a;
+    --font: "Avenir Next", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+    color-scheme: dark;
+  }
+  html, body { height: 100%; margin: 0; overflow: hidden; background: var(--ground); color: var(--ink); font-family: var(--font); font-size: 15px; }
+  #app { position: fixed; inset: 0; }
+  #app canvas { display: block; width: 100%; height: 100%; }
+
+  /* ---- armería ---- */
+  #shop { z-index: 60; background: rgba(5, 8, 12, 0.74); }
+  #shop[hidden] { display: none; }
+  .shop-box { width: min(760px, 96vw); max-height: 90vh; display: flex; flex-direction: column; background: #16100c; border: 1px solid #4a3624; border-radius: 3px; box-shadow: 0 30px 90px rgba(0, 0, 0, 0.85); color: #e9ddc4; }
+  .shop-box header { display: flex; justify-content: space-between; align-items: flex-end; padding: 14px 22px 10px; background: linear-gradient(180deg, #261912, #170f0b); border-bottom: 3px solid #8f2f23; }
+  .shop-box header strong { font-size: 13px; letter-spacing: 0.3em; text-transform: uppercase; color: #d9b36a; margin-right: 12px; }
+  .shop-box header em { font-size: 26px; font-style: italic; font-weight: 700; color: #f3e7cf; }
+  .shop-money { font-size: 22px; font-weight: 700; color: #9fdc7a; }
+  .shop-box nav { display: flex; gap: 6px; padding: 10px 22px 0; }
+  .shop-box nav button { background: #261a12; color: #cdbd9a; border: 1px solid #4a3624; padding: 7px 18px; font: inherit; cursor: pointer; letter-spacing: 0.06em; }
+  .shop-box nav button.on { background: #8f2f23; color: #fff; border-color: #b23a2a; }
+  .shop-box nav #shopclose { margin-left: auto; }
+  #shoplist { overflow-y: auto; padding: 6px 22px 18px; }
+  #shoplist h4 { margin: 14px 0 6px; font-size: 12px; letter-spacing: 0.22em; text-transform: uppercase; color: #d9b36a; border-bottom: 1px solid #3a2a1c; padding-bottom: 4px; }
+  .sh-row { display: grid; grid-template-columns: 1fr 70px auto; gap: 10px; align-items: center; padding: 6px 0; border-bottom: 1px solid rgba(255, 255, 255, 0.05); }
+  .sh-nm b { display: block; font-weight: 600; } .sh-nm small { color: #9d8f74; }
+  .sh-pr { text-align: right; color: #9fdc7a; font-weight: 700; }
+  .sh-bt { display: flex; gap: 6px; justify-content: flex-end; }
+  .sh-bt button { background: #3a2a1c; color: #f3e7cf; border: 1px solid #6a4a2c; padding: 5px 12px; font: inherit; font-size: 13px; cursor: pointer; }
+  .sh-bt button:hover:not(:disabled) { background: #8f2f23; border-color: #b23a2a; }
+  .sh-bt button:disabled { opacity: 0.4; cursor: default; }
+  .sh-empty, .sh-note { color: #9d8f74; font-size: 13px; padding: 8px 0; }
+  .layer { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; padding: 24px; box-sizing: border-box; }
+  kbd { font: inherit; font-size: 12px; font-weight: 600; color: var(--ink); background: rgba(255, 255, 255, 0.1); border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 5px; padding: 1px 7px; min-width: 14px; text-align: center; white-space: nowrap; }
+  .setrow { display: grid; gap: 5px; font-size: 14px; color: var(--ink-dim); }
+  .setrow .lab { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+  .setrow .lab b { color: var(--ink); font-weight: 600; }
+  .setrow output { color: var(--accent); font-weight: 700; font-variant-numeric: tabular-nums; }
+  .setrow input[type=range] { width: 100%; accent-color: var(--accent); height: 22px; margin: 0; cursor: pointer; }
+  .qbtns { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .qbtns button { font: inherit; font-size: 13px; font-weight: 600; padding: 7px 6px; color: var(--ink-dim); background: rgba(255, 255, 255, 0.06); border: 1px solid var(--line); border-radius: 6px; cursor: pointer; }
+  .qbtns button:hover { background: rgba(255, 255, 255, 0.12); }
+  .qbtns button.on { background: var(--accent); color: #1c1608; border-color: var(--accent); }
+  .qbtns button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+    /* ---------- carga ---------- */
+  #loading h1 { font-family: "Palatino Linotype", "Book Antiqua", Palatino, Georgia, serif; font-style: italic; font-size: clamp(38px, 7vw, 68px); margin: 0; font-weight: 700; color: #f3e7cf; letter-spacing: 0.01em; text-shadow: 0 2px 0 rgba(0, 0, 0, 0.6); }
+  #loading { background: radial-gradient(ellipse at 50% 40%, #2a1b12 0%, #0a0605 72%); z-index: 20; flex-direction: column; gap: 18px; }
+  .bar { width: min(380px, 78vw); height: 4px; background: rgba(239, 228, 204, 0.16); border-radius: 0; overflow: hidden; }
+  #barfill { width: 0; height: 100%; background: #b23a2a; transition: width 0.2s; }
+  #loadlbl { color: #a99b84; font-size: 13px; font-style: italic; font-family: "Palatino Linotype", Palatino, Georgia, serif; }
+
+  /* ---------- inicio: cartel clavado sobre el paisaje ---------- */
+  #start { z-index: 15; padding: 0; overflow: hidden; background: radial-gradient(ellipse at 30% 30%, rgba(70, 38, 20, 0.55) 0%, rgba(12, 7, 5, 0.92) 68%), #0b0705; color: #efe4cc; font-family: "Palatino Linotype", "Book Antiqua", Palatino, Georgia, "Times New Roman", serif; }
+  #start::before { content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 3; box-shadow: inset 0 0 150px 30px rgba(0, 0, 0, 0.8); }
+  .vg-land { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 52%; z-index: 0; pointer-events: none; }
+  .vg-land .blades { transform-box: fill-box; transform-origin: center; animation: vgspin 42s linear infinite; }
+  @keyframes vgspin { to { transform: rotate(360deg); } }
+  .vg-wrap { position: relative; z-index: 2; width: min(1220px, 96vw); height: min(740px, 93vh); display: grid; grid-template-columns: minmax(280px, 340px) 1fr; gap: clamp(24px, 4vw, 56px); align-items: stretch; }
+  .vg-left { display: flex; flex-direction: column; min-height: 0; padding: 6px 0 4px; }
+  .vg-kick { margin: 0 0 10px; font-size: 11.5px; letter-spacing: 0.26em; text-transform: uppercase; color: #d9b36a; font-weight: 700; }
+  .vg-title { margin: 0; font-size: clamp(50px, 6.2vw, 90px); line-height: 0.88; font-style: italic; font-weight: 700; color: #f6ead2; text-shadow: 0 3px 0 rgba(0, 0, 0, 0.6), 0 0 38px rgba(178, 58, 42, 0.18); letter-spacing: -0.01em; }
+  .vg-title span { display: block; }
+  .vg-title span + span { padding-left: 0.42em; }
+  .vg-rule { height: 7px; margin: 16px 0 12px; border-top: 1px solid rgba(217, 179, 106, 0.55); border-bottom: 1px solid rgba(217, 179, 106, 0.55); }
+  .vg-sub { margin: 0 0 18px; color: #b7a88f; font-size: 14px; line-height: 1.45; font-style: italic; max-width: 31ch; }
+  .vg-nav { display: grid; gap: 0; margin: 0 0 18px; }
+  .vg-tab { appearance: none; font: inherit; text-align: left; background: transparent; border: 0; border-bottom: 1px dashed rgba(217, 179, 106, 0.2); color: #cdbfa5; padding: 8px 4px 8px 0; cursor: pointer; display: flex; align-items: baseline; gap: 12px; }
+  .vg-tab i { flex: none; width: 24px; font-style: normal; font-size: 12px; letter-spacing: 0.08em; color: #8f2f23; font-weight: 700; }
+  .vg-tab b { font-size: clamp(18px, 2.3vh + 6px, 23px); font-weight: 700; letter-spacing: 0.01em; padding: 0 5px; margin-left: -5px; }
+  .vg-tab:hover { color: #f6ead2; }
+  .vg-tab.on { color: #fff6e6; }
+  .vg-tab.on b { background: linear-gradient(transparent 56%, rgba(178, 58, 42, 0.62) 56% 90%, transparent 90%); }
+  .vg-tab.on i { color: #e9b949; }
+  .vg-tab:focus-visible { outline: 2px solid #f0d9a6; outline-offset: 2px; }
+  .vg-go { appearance: none; font: inherit; cursor: pointer; margin-top: auto; display: flex; align-items: baseline; justify-content: space-between; gap: 14px; padding: 15px 20px 15px 22px; font-size: 22px; font-weight: 700; letter-spacing: 0.04em; color: #fff3df; background: linear-gradient(180deg, #a93a2b, #741f16); border: 1px solid #4a130d; border-radius: 2px; box-shadow: 0 0 0 3px #140d09, 0 0 0 4px rgba(217, 179, 106, 0.5), 0 10px 26px rgba(0, 0, 0, 0.6); text-shadow: 0 1px 0 rgba(0, 0, 0, 0.45); }
+  .vg-go:hover { filter: brightness(1.12); }
+  .vg-go:focus-visible { outline: 2px solid #f0d9a6; outline-offset: 6px; }
+  .vg-go small { font-size: 11.5px; letter-spacing: 0.22em; text-transform: uppercase; color: #f1d9c0; font-weight: 600; opacity: 0.85; }
+  .vg-foot { margin: 14px 2px 0; font-size: 12.5px; color: #8e8169; line-height: 1.5; }
+  .vg-foot kbd { color: #d8ccb4; background: rgba(255, 255, 255, 0.06); border-color: #4a3624; }
+
+  .vg-paperwrap { position: relative; min-height: 0; transform: rotate(0.3deg); filter: drop-shadow(0 22px 34px rgba(0, 0, 0, 0.75)); }
+  .vg-paperwrap::before, .vg-paperwrap::after { content: ""; position: absolute; z-index: 2; width: 92px; height: 26px; background: linear-gradient(180deg, rgba(222, 205, 164, 0.82), rgba(196, 176, 132, 0.8)); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35); opacity: 0.92; }
+  .vg-paperwrap::before { top: -9px; left: 8%; transform: rotate(-4deg); }
+  .vg-paperwrap::after { top: -8px; right: 9%; transform: rotate(3deg); }
+  .vg-paper { --vg-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .36  0 0 0 0 .25  0 0 0 0 .12  0 0 0 .26 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url%28%23n%29'/%3E%3C/svg%3E"); height: 100%; box-sizing: border-box; overflow-y: auto; padding: 30px 38px 30px; color: #2b2117; font-size: 15.5px; line-height: 1.5; scrollbar-width: thin; scrollbar-color: #8a6f4d transparent;
+    background: var(--vg-grain), radial-gradient(ellipse at 18% 8%, rgba(255, 250, 232, 0.55), transparent 55%), linear-gradient(176deg, #efe4cb 0%, #e5d6b6 55%, #d9c6a0 100%);
+    box-shadow: inset 0 0 60px rgba(104, 72, 36, 0.4);
+    clip-path: polygon(0.3% 0.5%, 6% 0, 14% 0.4%, 23% 0.1%, 34% 0.5%, 47% 0, 58% 0.4%, 71% 0.1%, 83% 0.5%, 94% 0.1%, 100% 0.4%, 99.7% 8%, 100% 19%, 99.6% 33%, 100% 47%, 99.7% 61%, 100% 76%, 99.6% 89%, 100% 100%, 92% 99.6%, 80% 100%, 66% 99.5%, 52% 100%, 39% 99.6%, 25% 100%, 12% 99.6%, 0 100%, 0.4% 88%, 0 74%, 0.4% 58%, 0 43%, 0.3% 27%, 0 12%); }
+  .vg-paper > [data-spanel] { max-width: 740px; margin: 0 auto; }
+  .vg-paper kbd { color: #2a1c12; background: rgba(43, 33, 23, 0.09); border-color: rgba(43, 33, 23, 0.4); }
+  .vg-h { margin: 0 0 4px; font-size: clamp(27px, 3vw, 38px); line-height: 1.05; font-weight: 700; color: #2a1c12; }
+  .vg-h::before { content: attr(data-k); display: block; font: 700 11.5px/1 "Avenir Next", "Segoe UI", system-ui, sans-serif; letter-spacing: 0.26em; text-transform: uppercase; color: #8f2f23; margin-bottom: 8px; }
+  .vg-p { margin: 8px 0 14px; color: #4a3a2a; }
+  .vg-p.small { font-size: 13.5px; }
+  .vg-nums { display: grid; grid-template-columns: repeat(4, 1fr); margin: 16px 0 18px; border-top: 2px solid #2a1c12; border-bottom: 1px solid rgba(43, 33, 23, 0.45); }
+  .vg-nums div { padding: 9px 12px 9px 0; border-right: 1px solid rgba(43, 33, 23, 0.22); padding-left: 12px; }
+  .vg-nums div:first-child { padding-left: 0; }
+  .vg-nums div:last-child { border-right: 0; }
+  .vg-nums b { display: block; font-size: 30px; line-height: 1; color: #2a1c12; font-variant-numeric: tabular-nums; }
+  .vg-nums span { display: block; margin-top: 4px; font-size: 12.5px; line-height: 1.25; color: #6b5741; }
+  .vg-list { margin: 0; padding: 0; list-style: none; }
+  .vg-list li { padding: 8px 0 9px; border-bottom: 1px solid rgba(43, 33, 23, 0.16); color: #4a3a2a; font-size: 14.8px; }
+  .vg-list li b { color: #2a1c12; }
+  .vg-margin { margin: 14px 0 0 auto; width: fit-content; max-width: 100%; padding: 2px 10px; transform: rotate(-1.4deg); font-family: "Segoe Script", "Bradley Hand", "Snell Roundhand", "Apple Chancery", "URW Chancery L", "Z003", cursive; font-size: 16px; line-height: 1.35; color: #7c2a1f; border-bottom: 2px solid rgba(124, 42, 31, 0.5); }
+  .vg-ledger { margin: 12px 0 0; }
+  .vg-ledger > div { display: grid; grid-template-columns: 148px 1fr; gap: 4px 20px; padding: 10px 0 11px; border-bottom: 1px solid rgba(43, 33, 23, 0.16); }
+  .vg-ledger dt { font-weight: 700; color: #2a1c12; font-size: 16.5px; line-height: 1.25; }
+  .vg-ledger dt small { display: block; margin-top: 2px; font: 700 10.5px/1.2 "Avenir Next", "Segoe UI", system-ui, sans-serif; letter-spacing: 0.18em; text-transform: uppercase; color: #8f2f23; }
+  .vg-ledger dd { margin: 0; color: #4a3a2a; font-size: 14.6px; }
+  .vg-cols { display: grid; grid-template-columns: 1.1fr 1fr; gap: 6px 30px; margin-top: 10px; }
+  .vg-cols h3, .vg-h3 { margin: 14px 0 2px; font: 700 11.5px/1.2 "Avenir Next", "Segoe UI", system-ui, sans-serif; letter-spacing: 0.2em; text-transform: uppercase; color: #8f2f23; padding-bottom: 5px; border-bottom: 2px solid rgba(143, 47, 35, 0.35); }
+  .vg-cols > div > h3:first-child { margin-top: 0; }
+  .vg-horse { padding: 6px 0 7px; border-bottom: 1px solid rgba(43, 33, 23, 0.14); }
+  .vg-horse b { color: #2a1c12; font-size: 15.5px; }
+  .vg-horse em { color: #7a6a52; font-size: 13px; margin-left: 6px; }
+  .vg-horse span { display: block; font-size: 13.5px; color: #4a3a2a; line-height: 1.35; }
+  .vg-tbl { width: 100%; border-collapse: collapse; margin-top: 6px; font-size: 14.2px; }
+  .vg-tbl th { text-align: left; font: 700 10.5px/1.2 "Avenir Next", "Segoe UI", system-ui, sans-serif; letter-spacing: 0.18em; text-transform: uppercase; color: #8f2f23; padding: 6px 8px 6px 0; border-bottom: 2px solid rgba(143, 47, 35, 0.35); }
+  .vg-tbl td { padding: 6px 8px 6px 0; border-bottom: 1px solid rgba(43, 33, 23, 0.14); color: #4a3a2a; vertical-align: top; }
+  .vg-tbl td:first-child { color: #2a1c12; font-weight: 700; }
+  .vg-tbl td small { display: inline; margin-left: 7px; font-weight: 400; font-style: italic; color: #7a6a52; font-size: 12.5px; }
+  .vg-tbl .n { font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .vg-keys { columns: 2; column-gap: 34px; margin-top: 8px; }
+  .vg-keys .grp { break-inside: avoid; margin-bottom: 18px; }
+  .vg-keys h3 { margin: 0 0 2px; font: 700 11.5px/1.2 "Avenir Next", "Segoe UI", system-ui, sans-serif; letter-spacing: 0.2em; text-transform: uppercase; color: #8f2f23; padding-bottom: 5px; border-bottom: 2px solid rgba(143, 47, 35, 0.35); }
+  .vg-keys .kr { display: flex; gap: 10px; align-items: baseline; padding: 6px 0; border-bottom: 1px solid rgba(43, 33, 23, 0.14); font-size: 14px; color: #4a3a2a; line-height: 1.35; }
+  .vg-keys .kr span:first-child { flex: none; min-width: 108px; max-width: 150px; font-weight: 600; color: #2a1c12; }
+  #start .setrow { color: #4a3a2a; font-size: 15px; }
+  #start .setrow .lab b { color: #2a1c12; }
+  #start .setrow output { color: #8f2f23; }
+  #start .setrow input[type=range] { accent-color: #8f2f23; }
+  #start .qbtns { max-width: 340px; }
+  #start .qbtns button { font-family: inherit; color: #2a1c12; background: rgba(43, 33, 23, 0.07); border-color: rgba(43, 33, 23, 0.35); border-radius: 2px; }
+  #start .qbtns button:hover { background: rgba(43, 33, 23, 0.14); }
+  #start .qbtns button.on { background: #8f2f23; border-color: #8f2f23; color: #fff3df; }
+  .vg-set { display: grid; gap: 22px; margin-top: 16px; max-width: 520px; }
+  @media (max-height: 700px) { .vg-sub { display: none; } .vg-rule { margin: 10px 0; } .vg-tab { padding: 5px 4px 5px 0; } .vg-paper { padding-top: 22px; } }
+  @media (max-width: 880px) {
+    #start { overflow-y: auto; align-items: flex-start; }
+    .vg-land { height: 34%; position: fixed; }
+    .vg-wrap { grid-template-columns: 1fr; height: auto; width: 100%; box-sizing: border-box; padding: 20px 14px 26px; gap: 22px; }
+    .vg-title { font-size: clamp(50px, 17vw, 84px); }
+    .vg-nav { grid-template-columns: repeat(2, 1fr); column-gap: 18px; }
+    .vg-go { margin-top: 4px; }
+    .vg-paperwrap { transform: none; }
+    .vg-paper { height: auto; overflow: visible; padding: 24px 20px; clip-path: none; }
+    .vg-nums { grid-template-columns: repeat(2, 1fr); }
+    .vg-nums div:nth-child(2) { border-right: 0; }
+    .vg-nums div:nth-child(3) { padding-left: 0; }
+    .vg-ledger > div { grid-template-columns: 1fr; }
+    .vg-cols { grid-template-columns: 1fr; }
+    .vg-keys { columns: 1; }
+  }
+  @media (prefers-reduced-motion: reduce) { .vg-land .blades { animation: none; } }
+
+  #cross.hitm { background: #ff7a5c; width: 8px; height: 8px; margin: -4px 0 0 -4px; opacity: 1; }
+  #cross.kill { background: #ff2a1a; width: 12px; height: 12px; margin: -6px 0 0 -6px; opacity: 1; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6), 0 0 10px #f22; }
+  /* ---------- pausa estilo western (RDR): cuero oscuro, papel envejecido y rojo de sello ---------- */
+  #pause { z-index: 12; padding: 0; background: radial-gradient(ellipse at 50% 42%, rgba(26, 16, 10, 0.78) 0%, rgba(7, 4, 3, 0.96) 78%), #070504; overflow: hidden; color: #efe4cc; font-family: "Palatino Linotype", "Book Antiqua", Palatino, Georgia, "Times New Roman", serif; }
+  #pause::before { content: ""; position: absolute; inset: 0; pointer-events: none; box-shadow: inset 0 0 170px 54px rgba(0, 0, 0, 0.92); }
+  .rdr { position: relative; width: min(1140px, 96vw); height: min(700px, 93vh); display: flex; flex-direction: column; overflow: hidden; background: #16100c; border: 1px solid #4a3624; border-radius: 3px; box-shadow: 0 30px 90px rgba(0, 0, 0, 0.85), 0 0 0 1px rgba(0, 0, 0, 0.9), inset 0 0 0 1px rgba(239, 228, 204, 0.05); }
+  .rdr::before { content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 3; background: radial-gradient(ellipse at 0% 0%, rgba(178, 58, 42, 0.16), transparent 42%); }
+  .rdr-head { position: relative; z-index: 2; flex: none; display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; padding: 15px 26px 12px; background: linear-gradient(180deg, #261912, #170f0b); border-bottom: 3px solid #8f2f23; box-shadow: 0 1px 0 #3a2a1c, 0 8px 18px rgba(0, 0, 0, 0.45); }
+  .rdr-brand { display: flex; align-items: baseline; gap: 14px; min-width: 0; }
+  .rdr-brand strong { font-size: 14px; letter-spacing: 0.32em; text-transform: uppercase; color: #d9b36a; font-weight: 700; white-space: nowrap; }
+  .rdr-brand em { font-size: clamp(26px, 3.3vw, 40px); line-height: 0.9; font-style: italic; font-weight: 700; color: #f3e7cf; text-shadow: 0 2px 0 rgba(0, 0, 0, 0.55); }
+  .rdr-where { text-align: right; line-height: 1.2; flex: none; }
+  .rdr-where span { display: block; font-size: 17px; font-weight: 700; color: #f3e7cf; letter-spacing: 0.04em; }
+  .rdr-where small { font-size: 11.5px; color: #a99b84; letter-spacing: 0.14em; text-transform: uppercase; }
+  .rdr-body { position: relative; z-index: 2; flex: 1; min-height: 0; display: flex; }
+  .rdr-menu { flex: none; width: 292px; display: flex; flex-direction: column; gap: 2px; padding: 20px 0 18px; background: linear-gradient(90deg, #120c09, #1c130e 78%, #110b08); border-right: 1px solid #3a2a1c; overflow-y: auto; }
+  .rdr-item { appearance: none; font: inherit; text-align: left; color: #d8ccb4; background: transparent; border: 0; border-left: 4px solid transparent; padding: 10px 20px 10px 24px; cursor: pointer; display: grid; gap: 1px; transition: background 0.12s, color 0.12s, border-color 0.12s; }
+  .rdr-item span { font-size: 21px; font-weight: 700; letter-spacing: 0.02em; line-height: 1.15; }
+  .rdr-item small { font-size: 12.5px; color: #9d8f79; font-style: italic; }
+  .rdr-item:hover { background: rgba(239, 228, 204, 0.05); color: #f6ecd8; }
+  .rdr-item.on { background: linear-gradient(90deg, rgba(178, 58, 42, 0.94), rgba(116, 34, 24, 0.6) 72%, transparent); border-left-color: #f0d9a6; color: #fff6e6; }
+  .rdr-item.on small { color: #f1d9c0; }
+  .rdr-item.on span::after { content: "›"; float: right; font-size: 21px; color: #f0d9a6; margin-left: 10px; }
+  .rdr-item:focus-visible { outline: 2px solid #f0d9a6; outline-offset: -2px; }
+  .rdr-item[data-act=resume] { margin-bottom: 8px; border-bottom: 1px solid #3a2a1c; padding-bottom: 14px; }
+  .rdr-panel { flex: 1; min-width: 0; min-height: 0; display: flex; background: #1a130e; }
+  .rdr-content { flex: 1; min-height: 0; overflow-y: auto; padding: 22px 30px 26px; background: linear-gradient(180deg, #efe5cf 0%, #e6d8bc 60%, #dac8a6 100%); color: #2b2117; box-shadow: inset 0 0 46px rgba(90, 62, 32, 0.38); font-size: 15.5px; line-height: 1.5; scrollbar-width: thin; scrollbar-color: #8a6f4d transparent; }
+  .rdr-content > div[data-ppanel] { max-width: 720px; margin: 0 auto; }
+  .rdr-h { margin: 0 0 2px; font-size: clamp(25px, 2.7vw, 34px); line-height: 1.08; font-weight: 700; color: #2a1c12; letter-spacing: 0.005em; }
+  .rdr-h::before { content: attr(data-k); display: block; font-size: 11.5px; letter-spacing: 0.26em; text-transform: uppercase; color: #8f2f23; font-weight: 700; margin-bottom: 5px; font-family: var(--font); }
+  .rdr-p { margin: 8px 0 12px; color: #4a3a2a; }
+  .rdr-p.small { font-size: 13px; }
+  .rdr-content kbd { color: #2a1c12; background: rgba(43, 33, 23, 0.1); border-color: rgba(43, 33, 23, 0.38); }
+  .rdr-vitals { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+  .rdr-vitals .pv { flex: 1 1 120px; display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding: 7px 13px; border-radius: 2px; background: rgba(43, 33, 23, 0.08); border-left: 4px solid #8f2f23; }
+  .rdr-vitals .pv.food { border-left-color: #c07a26; } .rdr-vitals .pv.energy { border-left-color: #3d6f96; }
+  .rdr-vitals .pv i { font-style: normal; font-size: 11.5px; letter-spacing: 0.16em; text-transform: uppercase; color: #6b5741; font-weight: 700; font-family: var(--font); }
+  .rdr-vitals .pv b { font-size: 24px; color: #2a1c12; font-variant-numeric: tabular-nums; }
+  .rdr-now { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; padding: 9px 13px; margin-bottom: 12px; border-top: 1px solid rgba(43, 33, 23, 0.28); border-bottom: 1px solid rgba(43, 33, 23, 0.28); }
+  .rdr-now small { font-size: 11.5px; letter-spacing: 0.18em; text-transform: uppercase; color: #8f2f23; font-weight: 700; font-family: var(--font); }
+  .rdr-now b { font-size: 19px; color: #2a1c12; }
+  .rdr-tips { display: grid; gap: 6px; margin: 0 0 16px; }
+  .rdr-tips p { margin: 0; padding-left: 13px; border-left: 2px solid rgba(143, 47, 35, 0.55); color: #4a3a2a; font-size: 14.5px; }
+  .rdr-tips b { color: #2a1c12; }
+  .rdr-go { appearance: none; font: inherit; font-weight: 700; font-size: 17px; letter-spacing: 0.04em; padding: 11px 28px; color: #fff3df; background: linear-gradient(180deg, #a5372a, #7a241b); border: 1px solid #4e150f; border-radius: 2px; cursor: pointer; box-shadow: 0 2px 0 #3c100b, 0 6px 16px rgba(60, 16, 11, 0.35); }
+  .rdr-go:hover { filter: brightness(1.1); }
+  .rdr-go:focus-visible { outline: 2px solid #2a1c12; outline-offset: 3px; }
+  .rdr-arsenal { display: grid; grid-template-columns: 1.15fr 1fr; gap: 16px 26px; margin-top: 12px; }
+  .ar-col h3 { margin: 0 0 4px; font-size: 12px; letter-spacing: 0.2em; text-transform: uppercase; color: #8f2f23; border-bottom: 2px solid rgba(143, 47, 35, 0.35); padding-bottom: 4px; font-family: var(--font); }
+  .ar-row { padding: 6px 0 6px 10px; border-bottom: 1px solid rgba(43, 33, 23, 0.14); border-left: 3px solid transparent; opacity: 0.68; }
+  .ar-row.has { opacity: 1; }
+  .ar-row.cur { border-left-color: #8f2f23; background: rgba(143, 47, 35, 0.07); }
+  .ar-row .ar-top { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+  .ar-row .an { font-weight: 700; font-size: 16px; color: #2a1c12; }
+  .ar-row .as { font-variant-numeric: tabular-nums; font-weight: 700; color: #6b3a1e; white-space: nowrap; }
+  .ar-row small { display: block; font-size: 12.5px; color: #6b5741; font-style: italic; line-height: 1.3; }
+  .rdr-map { width: min(100%, 47vh); aspect-ratio: 1 / 1; margin: 8px auto 8px; padding: 6px; background: #1b130e; border-radius: 2px; box-shadow: 0 8px 22px rgba(43, 33, 23, 0.35); }
+  .rdr-map canvas { display: block; width: 100%; height: 100%; border-radius: 1px; }
+  .rdr-set { display: grid; gap: 16px; margin-top: 14px; max-width: 520px; }
+  .rdr-set .setrow { color: #4a3a2a; }
+  .rdr-set .setrow .lab b { color: #2a1c12; }
+  .rdr-set .qbtns { max-width: 340px; }
+  .rdr-set .qbtns button { color: #2a1c12; background: rgba(43, 33, 23, 0.07); border-color: rgba(43, 33, 23, 0.35); border-radius: 2px; }
+  .rdr-set .qbtns button:hover { background: rgba(43, 33, 23, 0.14); }
+  .rdr-set .qbtns button.on { background: #8f2f23; border-color: #8f2f23; color: #fff3df; }
+  .rdr-set input[type=range] { accent-color: #8f2f23; }
+  .rdr-note { display: block; font-size: 12.5px; color: #6b5741; font-style: italic; }
+  .rdr-keys { display: grid; grid-template-columns: repeat(auto-fit, minmax(265px, 1fr)); gap: 0 26px; margin-top: 10px; }
+  .rdr-keys .kr { display: flex; gap: 10px; align-items: baseline; padding: 7px 0; border-bottom: 1px solid rgba(43, 33, 23, 0.14); font-size: 14px; color: #4a3a2a; line-height: 1.35; }
+  .rdr-keys .kr span:first-child { flex: none; min-width: 112px; max-width: 150px; font-weight: 600; color: #2a1c12; }
+  .rdr-foot { position: relative; z-index: 2; flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 20px; padding: 9px 26px; background: #120c09; border-top: 1px solid #3a2a1c; color: #b7a88f; font-size: 13.5px; }
+  .rdr-foot .rdr-quote { margin-left: auto; font-style: italic; color: #d9b36a; }
+  .rdr-foot kbd { color: #f0e4cc; background: rgba(255, 255, 255, 0.06); border-color: #4a3624; }
+  @media (max-width: 860px) {
+    #pause { padding: 10px; overflow-y: auto; align-items: flex-start; }
+    .rdr { height: auto; min-height: min(700px, 95vh); }
+    .rdr-head { padding: 12px 16px 10px; }
+    .rdr-brand { gap: 10px; }
+    .rdr-brand strong { display: none; }
+    .rdr-body { flex-direction: column; }
+    .rdr-menu { width: 100%; flex-direction: row; flex-wrap: wrap; padding: 8px; gap: 4px; border-right: 0; border-bottom: 1px solid #3a2a1c; overflow: visible; }
+    .rdr-item { flex: 1 1 150px; border-left: 0; border-bottom: 3px solid transparent; padding: 7px 10px; }
+    .rdr-item.on { border-left-color: transparent; border-bottom-color: #f0d9a6; }
+    .rdr-item span { font-size: 17px; }
+    .rdr-item span::after { display: none; }
+    .rdr-item small { display: none; }
+    .rdr-item[data-act=resume] { margin-bottom: 0; border-bottom-width: 3px; padding-bottom: 7px; }
+    .rdr-panel { display: block; }
+    .rdr-content { overflow: visible; padding: 16px 16px 22px; }
+    .rdr-arsenal { grid-template-columns: 1fr; }
+    .rdr-foot { padding: 9px 16px; }
+    .rdr-foot .rdr-quote { display: none; }
+  }
+  #err { z-index: 30; background: var(--ground); font-size: 18px; text-align: center; }
+  .hud { position: fixed; z-index: 5; pointer-events: none; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.7); }
+  #compass { top: 14px; left: 50%; transform: translateX(-50%); font-weight: 700; letter-spacing: 0.12em; font-size: 15px; background: var(--panel); padding: 5px 16px; border-radius: 999px; border: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+  #topleft { top: 14px; left: 16px; display: flex; flex-direction: column; gap: 4px; }
+  #place { font-weight: 700; font-size: 16px; }
+  #topleft small { color: var(--ink-dim); }
+  #cross { top: 50%; left: 50%; width: 4px; height: 4px; margin: -2px 0 0 -2px; border-radius: 50%; background: rgba(255, 255, 255, 0.85); box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.5); }
+  #cross.armed { width: 6px; height: 6px; margin: -3px 0 0 -3px; }
+  #cross { transition: width 0.12s, height 0.12s, margin 0.12s, opacity 0.12s; }
+  #cross.aim { opacity: 0.5; width: 3px; height: 3px; margin: -1.5px 0 0 -1.5px; }
+  #prompt { top: 60%; left: 50%; transform: translateX(-50%); background: var(--panel); border: 1px solid var(--line); padding: 7px 16px; border-radius: 6px; font-weight: 600; }
+  #minibox { --m: 236px; bottom: 6px; left: 6px; width: var(--m); height: var(--m); }
+  #mini { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 180px; height: 180px; display: block; border-radius: 50%; box-shadow: 0 2px 14px rgba(0, 0, 0, 0.55); }
+  #rings { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+  #rings path { fill: none; stroke-width: 8; stroke-linecap: butt; }
+  #rings .tr { stroke: rgba(10, 12, 14, 0.62); stroke-width: 9; }
+  #rings .fl { transition: stroke-dasharray 0.25s; filter: drop-shadow(0 0 2px rgba(0, 0, 0, 0.7)); }
+  #rings text { font: 700 10px var(--font, sans-serif); text-anchor: middle; paint-order: stroke; stroke: rgba(0, 0, 0, 0.7); stroke-width: 2px; }
+  #rings .rg[data-horse] { opacity: 0; transition: opacity 0.3s; } #rings .rg[data-horse].on { opacity: 1; }
+  #rings .rg.low .fl { animation: ringpulse 0.8s infinite alternate; }
+  @keyframes ringpulse { from { opacity: 1; } to { opacity: 0.35; } }
+  #status { bottom: 16px; right: 18px; text-align: right; display: flex; flex-direction: column; gap: 2px; }
+  #wname { font-size: 15px; color: var(--ink-dim); }
+  #ammo { font-size: 38px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; min-height: 38px; }
+  #stance { color: var(--accent); font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; font-size: 13px; }
+  #hint { bottom: 22%; left: 50%; transform: translateX(-50%); text-align: center; max-width: min(560px, 86vw); background: var(--panel); padding: 9px 18px; border-radius: 6px; border: 1px solid var(--line); }
+  #help { top: 70px; left: 16px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 12px 16px; display: grid; gap: 6px; font-size: 13px; color: var(--ink-dim); }
+  #help div { display: flex; gap: 8px; align-items: baseline; }
+  #mapwrap { z-index: 14; background: rgba(6, 10, 14, 0.82); }
+  #bigmap { width: min(86vh, 92vw); height: min(86vh, 92vw); border: 1px solid var(--line); border-radius: 6px; box-shadow: 0 6px 40px rgba(0, 0, 0, 0.6); }
+  #vitals { display: none; }
+  .vbar { --c: #e0524a; position: relative; width: 150px; height: 22px; background: var(--panel); border: 1px solid var(--line); border-radius: 5px; overflow: hidden; display: flex; align-items: center; justify-content: space-between; padding: 0 8px; box-sizing: border-box; font-size: 12px; font-weight: 700; }
+  .vbar.food { --c: #e69a3a; } .vbar.energy { --c: #4aa3e0; }
+  .vbar i { position: absolute; left: 0; top: 0; bottom: 0; width: 100%; background: var(--c); opacity: 0.55; transition: width 0.25s; }
+  .vbar span, .vbar b { position: relative; font-variant-numeric: tabular-nums; }
+  #hotbar { display: none; }
+  .slot { --c: #e69a3a; width: 76px; padding: 4px 6px 5px; box-sizing: border-box; background: var(--panel); border: 1px solid var(--line); border-top: 3px solid var(--c); border-radius: 5px; font-size: 11px; line-height: 1.2; text-align: center; display: grid; gap: 2px; justify-items: center; }
+  .slot.heal { --c: #e0524a; } .slot.energy { --c: #4aa3e0; }
+  .slot .nm { color: var(--ink-dim); min-height: 26px; display: flex; align-items: center; justify-content: center; }
+  .slot b { font-size: 15px; font-variant-numeric: tabular-nums; }
+  .slot.empty { opacity: 0.35; }
+  #hitflash { position: fixed; inset: 0; z-index: 4; pointer-events: none; opacity: 0; transition: opacity 0.5s; }
+  #hitflash.hurt { background: radial-gradient(ellipse at center, rgba(200, 20, 20, 0) 40%, rgba(200, 20, 20, 0.6) 100%); }
+  #hitflash.heal { background: radial-gradient(ellipse at center, rgba(70, 220, 120, 0) 45%, rgba(70, 220, 120, 0.4) 100%); }
+  .ico { width: 54px; height: 36px; display: block; }
+  .slot .ico { width: 42px; height: 28px; }
+  .slot.sel { outline: 2px solid var(--accent); outline-offset: 1px; }
+  #wheel { z-index: 9; left: 50%; top: 50%; width: 0; height: 0; }
+  #wheel::before { content: ""; position: fixed; inset: 0; background: radial-gradient(ellipse at center, rgba(8, 12, 16, 0.78), rgba(8, 12, 16, 0.35)); z-index: -1; }
+  .wi { --c: #e69a3a; position: absolute; width: 112px; padding: 6px 6px 7px; box-sizing: border-box; background: var(--panel); border: 1px solid var(--line); border-top: 3px solid var(--c); border-radius: 7px; text-align: center; font-size: 12px; line-height: 1.25; display: grid; gap: 2px; justify-items: center; transition: transform 0.12s, background 0.12s; }
+  .wi.heal { --c: #e0524a; } .wi.energy { --c: #4aa3e0; } .wi.weapon { --c: #c9d2c0; } .wi.hands { --c: #9aa597; }
+  .wi b { font-size: 14px; font-variant-numeric: tabular-nums; min-height: 17px; }
+  .wi.empty { opacity: 0.3; }
+  .wi.now { border-color: var(--ink-dim); }
+  .wi.on { background: rgba(233, 185, 73, 0.9); color: #1c1608; border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent), 0 6px 24px rgba(0, 0, 0, 0.5); opacity: 1; z-index: 2; }
+  .wi.on kbd { color: #1c1608; background: rgba(0, 0, 0, 0.12); border-color: rgba(0, 0, 0, 0.3); }
+  .wc { position: absolute; transform: translate(-50%, -50%); text-align: center; display: grid; gap: 4px; min-width: 200px; }
+  .wc strong { font-size: 24px; } .wc small { font-size: 16px; color: var(--ink-dim); }
+  .wh { position: absolute; transform: translate(-50%, 0); top: 70px; color: var(--ink-dim); font-size: 13px; white-space: nowrap; }
+  @media (max-width: 640px) { .wi { width: 84px; font-size: 11px; } }
+  @media (max-width: 1100px) { .slot { width: 46px; } .slot .nm { display: none; } }
+  @media (max-width: 640px) { .vbar { width: 96px; } }
+  @media (max-width: 640px) { #minibox { --m: 160px; } #mini { width: 120px; height: 120px; } #ammo { font-size: 28px; } }
+  @media (prefers-reduced-motion: reduce) { #barfill { transition: none; } }
+  /* ---- screamer del lobizón ---- */
+  #scare { position: fixed; inset: 0; z-index: 40; background: #000; display: grid; place-items: center; pointer-events: none; }
+  #scare svg { width: min(120vh, 125vw); height: auto; }
+  #scare.go { animation: scareflash 1.5s ease-out both; }
+  #scare.go svg { animation: scareface 1.5s cubic-bezier(.1,.9,.2,1) both; }
+  @keyframes scareflash { 0% { background: #fff; } 6% { background: #a00; } 14% { background: #000; } 80% { background: #200; opacity: 1; } 100% { opacity: 0; } }
+  @keyframes scareface { 0% { transform: scale(0.2); } 8% { transform: scale(1.25) rotate(-2deg); } 16% { transform: scale(1.05) translate(-12px, 6px); } 24% { transform: scale(1.2) translate(14px, -8px) rotate(2deg); } 32% { transform: scale(1.1) translate(-10px, 4px); } 48% { transform: scale(1.22) translate(8px, 8px); } 100% { transform: scale(1.3); } }
+</style>
+
+<div id="app"></div>
+
+<div id="loading" class="layer">
+  <h1>Valle Grande</h1>
+  <div class="bar"><div id="barfill"></div></div>
+  <div id="loadlbl">Iniciando</div>
+</div>
+
+<div id="start" class="layer" hidden>
+  <svg class="vg-land" viewBox="0 0 1600 420" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+    <defs>
+      <radialGradient id="vgGlow" cx="50%" cy="100%" r="62%"><stop offset="0" stop-color="#c2452f" stop-opacity="0.78"/><stop offset="0.45" stop-color="#7a301a" stop-opacity="0.36"/><stop offset="1" stop-color="#090604" stop-opacity="0"/></radialGradient>
+    </defs>
+    <rect width="1600" height="420" fill="url(#vgGlow)"/>
+    <path fill="#3d2315" d="M0 292 L0 246 L96 238 L132 204 L214 202 L246 236 L388 230 L430 192 L520 190 L552 228 L760 242 L842 208 L930 205 L962 238 L1130 232 L1196 196 L1282 194 L1318 232 L1458 236 L1500 214 L1600 212 L1600 420 L0 420Z"/>
+    <path fill="#2a1710" d="M0 318 C120 296 210 300 330 312 C470 326 560 292 700 292 C840 292 930 322 1070 318 C1210 314 1310 290 1440 296 C1500 298 1560 306 1600 312 L1600 420 L0 420Z"/>
+    <g fill="#1f110a"><path d="M1 290 L9 250 L17 290z M-2 303 L9 267 L20 303z M-5 317 L9 284 L23 317z"/><rect x="8" y="315" width="3" height="12"/><path d="M28 301 L36 274 L44 301z M25 311 L36 286 L47 311z M22 320 L36 297 L51 320z"/><rect x="35" y="319" width="3" height="8"/><path d="M57 306 L65 280 L72 306z M54 314 L65 291 L75 314z M51 323 L65 302 L78 323z"/><rect x="63" y="322" width="3" height="8"/><path d="M73 297 L80 261 L87 297z M70 309 L80 276 L89 309z M68 321 L80 291 L92 321z"/><rect x="78" y="320" width="3" height="11"/><path d="M421 299 L430 265 L438 299z M418 311 L430 279 L441 311z M415 323 L430 294 L445 323z"/><rect x="428" y="322" width="3" height="11"/><path d="M430 288 L437 255 L444 288z M428 299 L437 269 L447 299z M425 311 L437 283 L449 311z"/><rect x="436" y="309" width="3" height="10"/><path d="M454 299 L462 274 L470 299z M451 307 L462 285 L473 307z M448 316 L462 295 L476 316z"/><rect x="460" y="315" width="3" height="8"/><path d="M482 300 L491 267 L499 300z M479 311 L491 281 L503 311z M476 322 L491 295 L506 322z"/><rect x="489" y="321" width="3" height="10"/><path d="M509 298 L516 267 L523 298z M506 309 L516 280 L526 309z M503 320 L516 293 L529 320z"/><rect x="514" y="319" width="3" height="10"/><path d="M541 297 L550 259 L558 297z M538 310 L550 275 L562 310z M535 323 L550 291 L565 323z"/><rect x="548" y="322" width="3" height="12"/><path d="M554 295 L560 266 L567 295z M551 305 L560 278 L570 305z M548 315 L560 290 L573 315z"/><rect x="559" y="313" width="3" height="9"/><path d="M586 289 L593 251 L601 289z M583 302 L593 267 L604 302z M580 315 L593 283 L607 315z"/><rect x="592" y="313" width="3" height="12"/><path d="M614 308 L621 284 L628 308z M611 316 L621 294 L631 316z M608 324 L621 304 L634 324z"/><rect x="620" y="323" width="3" height="7"/><path d="M637 287 L644 247 L652 287z M633 301 L644 264 L655 301z M630 315 L644 281 L658 315z"/><rect x="643" y="314" width="3" height="12"/><path d="M644 293 L651 256 L659 293z M641 306 L651 272 L662 306z M638 318 L651 287 L665 318z"/><rect x="650" y="317" width="3" height="11"/><path d="M667 286 L676 246 L684 286z M664 300 L676 263 L688 300z M660 313 L676 280 L691 313z"/><rect x="674" y="312" width="3" height="12"/><path d="M996 298 L1002 272 L1009 298z M993 307 L1002 283 L1012 307z M990 316 L1002 294 L1015 316z"/><rect x="1001" y="315" width="3" height="8"/><path d="M1030 290 L1038 257 L1046 290z M1027 301 L1038 271 L1049 301z M1024 313 L1038 285 L1052 313z"/><rect x="1036" y="312" width="3" height="10"/><path d="M1039 304 L1048 278 L1056 304z M1036 313 L1048 289 L1060 313z M1033 322 L1048 300 L1063 322z"/><rect x="1046" y="321" width="3" height="8"/><path d="M1061 299 L1068 271 L1076 299z M1058 308 L1068 283 L1079 308z M1055 318 L1068 294 L1082 318z"/><rect x="1067" y="316" width="3" height="8"/><path d="M1098 302 L1107 274 L1116 302z M1095 313 L1107 286 L1120 313z M1091 323 L1107 298 L1124 323z"/><rect x="1106" y="321" width="3" height="9"/><path d="M1106 288 L1114 250 L1123 288z M1103 302 L1114 266 L1126 302z M1099 315 L1114 282 L1129 315z"/><rect x="1113" y="313" width="3" height="12"/><path d="M1127 306 L1134 279 L1141 306z M1124 316 L1134 291 L1144 316z M1121 326 L1134 302 L1147 326z"/><rect x="1133" y="324" width="3" height="8"/><path d="M1163 296 L1169 267 L1176 296z M1160 306 L1169 279 L1179 306z M1157 316 L1169 292 L1182 316z"/><rect x="1168" y="315" width="3" height="9"/><path d="M1170 300 L1178 272 L1186 300z M1166 310 L1178 284 L1189 310z M1163 320 L1178 296 L1193 320z"/><rect x="1176" y="319" width="3" height="9"/><path d="M1198 288 L1205 248 L1213 288z M1194 301 L1205 265 L1217 301z M1191 315 L1205 281 L1220 315z"/><rect x="1204" y="314" width="3" height="12"/><path d="M1224 305 L1231 278 L1239 305z M1222 315 L1231 290 L1241 315z M1219 324 L1231 301 L1244 324z"/><rect x="1230" y="323" width="3" height="8"/><path d="M1253 304 L1260 275 L1267 304z M1250 313 L1260 287 L1270 313z M1247 323 L1260 299 L1273 323z"/><rect x="1259" y="322" width="3" height="9"/><path d="M1326 306 L1335 279 L1344 306z M1322 315 L1335 290 L1348 315z M1318 325 L1335 302 L1351 325z"/><rect x="1333" y="324" width="3" height="8"/><path d="M1355 298 L1362 267 L1369 298z M1352 309 L1362 280 L1371 309z M1349 319 L1362 293 L1374 319z"/><rect x="1360" y="318" width="3" height="10"/><path d="M1360 306 L1369 278 L1377 306z M1357 315 L1369 290 L1381 315z M1353 325 L1369 301 L1384 325z"/><rect x="1367" y="324" width="3" height="9"/><path d="M1390 298 L1397 264 L1405 298z M1387 310 L1397 279 L1408 310z M1384 322 L1397 293 L1410 322z"/><rect x="1396" y="320" width="3" height="10"/><path d="M1412 305 L1420 280 L1427 305z M1409 314 L1420 290 L1430 314z M1406 322 L1420 301 L1433 322z"/><rect x="1418" y="321" width="3" height="8"/></g>
+    <g fill="#160c07">
+      <path d="M118 330 v-26 h60 v26z"/><path d="M110 304 L148 276 L186 304z"/><rect x="186" y="262" width="20" height="68"/><path d="M182 262 L196 222 L210 262z"/><rect x="194" y="208" width="3" height="16"/><rect x="189" y="213" width="13" height="3"/>
+      <rect x="240" y="298" width="42" height="32"/><path d="M234 298 L261 280 L288 298z"/><rect x="302" y="304" width="30" height="26"/><path d="M297 304 L317 290 L337 304z"/>
+    </g>
+    <path fill="#0f0805" d="M0 346 C180 330 360 338 560 344 C760 350 940 332 1160 338 C1320 342 1480 336 1600 340 L1600 420 L0 420Z"/>
+    <g fill="#0f0805">
+      <path d="M-21 316 L-9 260 L3 316z M-26 336 L-9 284 L8 336z M-31 356 L-9 308 L13 356z"/><rect x="-11" y="354" width="3" height="18"/><path d="M22 317 L35 275 L47 317z M18 332 L35 293 L52 332z M13 346 L35 311 L57 346z"/><rect x="33" y="345" width="3" height="13"/><path d="M53 311 L65 265 L78 311z M47 327 L65 284 L83 327z M42 343 L65 304 L88 343z"/><rect x="64" y="341" width="3" height="14"/><path d="M846 308 L861 257 L876 308z M840 325 L861 279 L882 325z M834 343 L861 300 L888 343z"/><rect x="860" y="341" width="3" height="16"/><path d="M898 311 L912 252 L925 311z M893 331 L912 277 L931 331z M887 352 L912 302 L936 352z"/><rect x="910" y="349" width="3" height="18"/><path d="M927 314 L942 272 L957 314z M921 328 L942 290 L963 328z M915 343 L942 307 L969 343z"/><rect x="941" y="341" width="3" height="13"/><path d="M981 332 L995 290 L1009 332z M976 347 L995 308 L1015 347z M970 362 L995 326 L1020 362z"/><rect x="994" y="360" width="3" height="13"/><path d="M1020 321 L1036 271 L1051 321z M1014 338 L1036 292 L1057 338z M1008 355 L1036 313 L1063 355z"/><rect x="1034" y="353" width="3" height="15"/><path d="M1538 308 L1553 248 L1568 308z M1532 328 L1553 273 L1574 328z M1526 349 L1553 298 L1580 349z"/><rect x="1552" y="347" width="3" height="18"/><path d="M1589 309 L1604 248 L1619 309z M1583 331 L1604 274 L1625 331z M1577 352 L1604 300 L1631 352z"/><rect x="1602" y="350" width="3" height="19"/>
+      <path d="M744 350 v-58 h13 v58z"/><circle cx="720" cy="266" r="30"/><circle cx="752" cy="244" r="38"/><circle cx="790" cy="268" r="32"/><circle cx="764" cy="286" r="30"/><circle cx="730" cy="290" r="24"/>
+    </g>
+    <g fill="#0f0805">
+      <path d="M1492 346 L1480 262 L1520 262 L1508 346z"/><rect x="1494" y="252" width="12" height="12"/><path d="M1520 262 L1556 252 L1556 258 L1520 268z"/>
+      <g class="blades"><rect x="1497" y="176" width="6" height="78"/><rect x="1497" y="250" width="6" height="78"/><rect x="1461" y="249" width="78" height="6"/><rect x="1500" y="249" width="78" height="6"/><circle cx="1500" cy="252" r="7"/></g>
+    </g>
+    <g fill="#0f0805"><rect x="0" y="366" width="520" height="4"/><rect x="0" y="381" width="520" height="4"/><rect x="6" y="355" width="6" height="41"/><rect x="58" y="358" width="6" height="38"/><rect x="113" y="356" width="6" height="40"/><rect x="166" y="358" width="6" height="38"/><rect x="217" y="357" width="6" height="39"/><rect x="266" y="356" width="6" height="40"/><rect x="317" y="353" width="6" height="43"/><rect x="369" y="359" width="6" height="37"/><rect x="423" y="357" width="6" height="39"/><rect x="472" y="357" width="6" height="39"/><rect x="1090" y="366" width="350" height="4"/><rect x="1090" y="381" width="350" height="4"/><rect x="1096" y="356" width="6" height="40"/><rect x="1150" y="354" width="6" height="42"/><rect x="1203" y="353" width="6" height="43"/><rect x="1254" y="356" width="6" height="40"/><rect x="1301" y="357" width="6" height="39"/><rect x="1351" y="357" width="6" height="39"/><rect x="1406" y="355" width="6" height="41"/></g>
+  </svg>
+
+  <div class="vg-wrap">
+    <aside class="vg-left">
+      <p class="vg-kick">Villa Real · caballos · nieve</p>
+      <h1 class="vg-title"><span>Valle</span><span>Grande</span></h1>
+      <div class="vg-rule"></div>
+      <p class="vg-sub">Un valle de 2,4 km para recorrer a pie o a caballo. Pueblos, granjas, un lago y, al norte, la nieve.</p>
+      <nav class="vg-nav" aria-label="Secciones">
+        <button type="button" class="vg-tab on" data-stab="inicio"><i>I</i><b>Antes de salir</b></button>
+        <button type="button" class="vg-tab" data-stab="valle"><i>II</i><b>El valle</b></button>
+        <button type="button" class="vg-tab" data-stab="animales"><i>III</i><b>Animales y caballos</b></button>
+        <button type="button" class="vg-tab" data-stab="equipo"><i>IV</i><b>Armas y provisiones</b></button>
+        <button type="button" class="vg-tab" data-stab="controles"><i>V</i><b>Controles</b></button>
+        <button type="button" class="vg-tab" data-stab="ajustes"><i>VI</i><b>Ajustes</b></button>
+      </nav>
+      <button id="contbtn" class="vg-go" type="button" hidden><span>Continuar partida</span><small id="continfo">Enter</small></button>
+      <button id="startbtn" class="vg-go" type="button"><span>Salir al valle</span><small>Enter</small></button>
+      <p class="vg-foot">Versión 6. <kbd>↑</kbd> <kbd>↓</kbd> para pasar de hoja. Al salir, el mouse queda capturado; <kbd>Esc</kbd> lo suelta y abre la pausa.</p>
+    </aside>
+
+    <div class="vg-paperwrap">
+      <section class="vg-paper" id="vgpaper">
+
+        <div data-spanel="inicio">
+          <h2 class="vg-h" data-k="Hoja 1 · Lo primero">Antes de salir</h2>
+          <p class="vg-p">Arrancás parado frente a la casa del cazador, la de enfrente. La puerta se abre con <kbd>E</kbd> y sobre la mesa hay una pistola y un rifle. Todo lo demás está repartido por el valle: hay que ir a buscarlo, y no todo lo que se encuentra es amistoso.</p>
+          <div class="vg-nums">
+            <div><b>2,4 km</b><span>de lado, a pie o a caballo</span></div>
+            <div><b>~400</b><span>animales por zona: granja, bosque y nieve</span></div>
+            <div><b>8</b><span>razas de caballo, todos montables</span></div>
+            <div><b>5</b><span>armas, tres de ellas únicas</span></div>
+          </div>
+          <ul class="vg-list">
+            <li><b>Armerías.</b> Hay una en Villa Real y en varios pueblos (cartel con una pistola). Parate frente al mostrador y apretá <kbd>E</kbd> para comprar armas comunes, balas, comida y vendas, o vender cuero, pieles, trofeos y carne. Si apuntás al armero con un arma y apretás <kbd>E</kbd> lo asaltás, pero cierra la tienda para siempre.</li>
+            <li><b>Dinero y gente.</b> Los vecinos que matés se van con el tiempo: cuando te alejás desaparece el cuerpo y más tarde aparece otra persona en el pueblo. Matar o asaltar gente sube tu fama de criminal; si pasa de cierto punto, contratan sicarios que te persiguen (no los pierdas de vista: se quedan quietos mientras los mirás).</li>
+            <li><b>Secretos oscuros.</b> En el valle hay una secta con un círculo de piedras y una persona atada, una guarida de asesinos y tres campamentos de bandidos con un secuestrado en una jaula. Con <kbd>E</kbd> liberás a los cautivos y te pagan una recompensa. Sectarios y bandidos te atacan si te acercás: los bandidos disparan de lejos.</li>
+            <li><b>Los arcos del mapa.</b> Arriba del minimapa: V (rojo) es la vida, C (naranja) la comida y E (azul) la energía. Al montar, abajo aparecen S (salud del caballo) y R (su resistencia); si se cansa, R se pone naranja. Comer repone la comida, las vendas y los botiquines curan, y las bebidas y el chocolate dan energía.</li>
+            <li><b>La caza.</b> A los animales se les puede disparar. Al morir caen como un muñeco de trapo. Acercate y apretá <kbd>E</kbd> para faenarlo, pero hace falta un cuchillo: sacás carne fresca (que repone comida), cuero o piel, huesos, grasa y, con un buen cuchillo, trofeos. El cuerpo queda despellejado en el suelo.</li>
+            <li><b>El hacha.</b> Está clavada en la pared de una casa de Villa Real. Con ella, clic sobre un árbol varias veces para talarlo: cae de verdad y sacás madera. Sirve también como arma.</li>
+            <li><b>La gente.</b> En los pueblos, granjas y en Villa Real vive gente. Si los apuntás con un arma de cerca levantan las manos: apretá <kbd>E</kbd> para asaltarlos y sacarles dinero. Si les disparás o los atacás caen como muñecos de trapo: <kbd>E</kbd> para saquear y <kbd>X</kbd> para cargar el cuerpo al hombro; cerca de un caballo, <kbd>X</kbd> lo sube a la montura (y <kbd>X</kbd> desde el caballo lo baja). Con el cuerpo al hombro caminás más lento.</li>
+            <li><b>Los caballos.</b> Cada caballo tiene su propia velocidad y aguante (el pura sangre es el más rápido pero se cansa antes, el percherón es lento pero aguanta). Si galopás mucho se cansa y sólo puede trotar hasta recuperarse.</li>
+            <li><b>Los tres cuchillos.</b> Están escondidos, uno solo de cada: el improvisado en un campamento abandonado del bosque, el de caza en un puesto sobre una loma y el de combate en un puesto militar de la nieve. Cuanto mejor el cuchillo, más rápido faenás y más botín sacás. También sirven para tajear (clic o <kbd>V</kbd>). Un lobo o un oso herido te va a atacar.</li>
+            <li><b>El frío.</b> Al norte hay nieve, niebla cerrada y una energía que baja más rápido. También se oyen lobos.</li>
+            <li><b>Armas únicas.</b> El revólver .38, la escopeta, la pistola de alta potencia, la 9 mm semiautomática y el fusil AR-77 existen una sola vez en todo el valle, cada uno escondido en un lugar especial (ruinas, cabaña, torre, refugio, búnker). Si pasás de largo, no hay otra.</li>
+            <li><b>Ventanas y rocas.</b> Las ventanas se rompen de un tiro o de un golpe (<kbd>V</kbd>). Las rocas son todas sólidas: no se atraviesan.</li>
+            <li><b>En los caminos.</b> Dicen que hay algo turbio en los caminos del valle. No te quedes mirándolo.</li>
+          </ul>
+          <p class="vg-margin">Tab abre la rueda de armas. No hay teclas del 1 al 0.</p>
+          <p class="vg-p small" style="margin-top:18px">Con <kbd>Esc</kbd> se abre la pausa: ahí ves lo que llevás encima, el mapa del valle y estos mismos ajustes, y volvés cuando quieras.</p>
+        </div>
+
+        <div data-spanel="valle" hidden>
+          <h2 class="vg-h" data-k="Hoja 2 · Territorio">El valle</h2>
+          <p class="vg-p">Lo que vas a ir encontrando, de adentro hacia afuera. Con <kbd>M</kbd> abrís el mapa grande y la flecha roja marca dónde estás parado.</p>
+          <dl class="vg-ledger">
+            <div><dt>Villa Real<small>La ciudad</small></dt><dd>Una ciudad antigua con 46 casas, una plaza con fuente, la iglesia con su campanario, la municipalidad con reloj, un saloon y un mercado. Hay bebederos y postes para atar caballos. En el mapa tiene un círculo dorado.</dd></div>
+            <div><dt>Los pueblos<small>Poblados</small></dt><dd>Más chicos, con nombres como San Ignacio, Villa Alba, Los Cedros, El Mirador, Puerto Seco, La Aguada o Monte Bravo. Cada casa es distinta: cabañas de madera, casas de campo y casas de piedra, con sus planos, muebles y ventanas. Cada pueblo tiene la casa del cazador, con pistola y rifle.</dd></div>
+            <div><dt>Las granjas<small>Entre caminos</small></dt><dd>Sueltas por el valle, con vacas, ovejas, cabras, cerdos y gallinas, y a veces algún caballo. La que queda más cerca del primer pueblo guarda una escopeta.</dd></div>
+            <div><dt>El bosque<small>Monte</small></dt><dd>Ciervos, jabalíes, zorros y conejos.</dd></div>
+            <div><dt>La zona nevada<small>Al norte</small></dt><dd>Nieve cayendo, niebla cerrada y árboles blancos. Hace frío de verdad: la energía baja más rápido. Viven acá los lobos, el zorro ártico, los alces, los osos y las liebres.</dd></div>
+            <div><dt>Caminos y lago<small>Para orientarse</small></dt><dd>Los caminos unen pueblos y granjas, y en el valle hay un lago. La brújula de arriba de la pantalla y el mapita redondo de abajo a la izquierda te alcanzan para no perderte.</dd></div>
+          </dl>
+        </div>
+
+        <div data-spanel="animales" hidden>
+          <h2 class="vg-h" data-k="Hoja 3 · Bichos">Animales y caballos</h2>
+          <p class="vg-p">Los caballos pastan, caminan y se alejan si te acercás corriendo. Los encontrás en las granjas, atados frente a los postes de Villa Real y en manadas salvajes.</p>
+          <div class="vg-cols">
+            <div>
+              <h3>Las ocho razas</h3>
+              <div class="vg-horse"><b>Criollo</b><em>bayo</em><span>Resistente caballo de campo de la pampa, con una raya oscura en el lomo.</span></div>
+              <div class="vg-horse"><b>Appaloosa</b><em>manchado</em><span>Pelaje claro con manchas oscuras sobre la grupa.</span></div>
+              <div class="vg-horse"><b>Pinto</b><em>overo</em><span>Manchas marrones y blancas bien marcadas.</span></div>
+              <div class="vg-horse"><b>Percherón</b><em>tordillo</em><span>Gigante de tiro, fuerte y tranquilo. Gris rodado.</span></div>
+              <div class="vg-horse"><b>Árabe</b><em>tordillo claro</em><span>Fino, veloz y de cuello arqueado. Casi blanco.</span></div>
+              <div class="vg-horse"><b>Frisón</b><em>negro</em><span>Negro azabache, de crines largas y patas emplumadas.</span></div>
+              <div class="vg-horse"><b>Palomino</b><em>dorado</em><span>Pelaje dorado con crines claras como la miel.</span></div>
+              <div class="vg-horse"><b>Pura sangre</b><em>alazán</em><span>Alto y esbelto, castaño rojizo con medias blancas.</span></div>
+            </div>
+            <div>
+              <h3>Para montar</h3>
+              <p class="vg-p small" style="margin-top:8px">Acercate caminando, mirá al caballo de cerca y apretá <kbd>E</kbd>. Ya arriba: <kbd>W</kbd> avanza, <kbd>Shift</kbd> galopa, <kbd>A</kbd> y <kbd>D</kbd> giran y <kbd>E</kbd> te baja. Son sólidos: no se los puede atravesar.</p>
+              <h3>Fauna de granja</h3>
+              <p class="vg-p small" style="margin-top:8px">Vacas Holstein, Hereford, Angus y Jersey, ovejas, cabras, cerdos y gallinas.</p>
+              <h3>Fauna de bosque</h3>
+              <p class="vg-p small" style="margin-top:8px">Ciervos, jabalíes, zorros y conejos.</p>
+              <h3>Fauna de nieve</h3>
+              <p class="vg-p small" style="margin-top:8px">Lobos, zorros árticos, alces, osos y liebres.</p>
+            </div>
+          </div>
+          <h3 class="vg-h3">Cazar</h3>
+          <p class="vg-p small">Un tiro a la cabeza hace el doble de daño, y todas las armas pierden fuerza con la distancia. Un animal herido huye; los lobos y los osos, en cambio, se te vienen encima. Los caballos no se cazan.</p>
+          <table class="vg-tbl">
+            <thead><tr><th>Animal</th><th>Vida</th><th>Carne</th><th>Animal</th><th>Vida</th><th>Carne</th></tr></thead>
+            <tbody>
+              <tr><td>Gallina</td><td class="n">10</td><td class="n">1</td><td>Zorro</td><td class="n">28</td><td class="n">1</td></tr>
+              <tr><td>Conejo</td><td class="n">12</td><td class="n">1</td><td>Zorro ártico</td><td class="n">26</td><td class="n">1</td></tr>
+              <tr><td>Liebre</td><td class="n">14</td><td class="n">1</td><td>Lobo</td><td class="n">75</td><td class="n">2</td></tr>
+              <tr><td>Oveja</td><td class="n">45</td><td class="n">2</td><td>Ciervo</td><td class="n">75</td><td class="n">3</td></tr>
+              <tr><td>Cabra</td><td class="n">45</td><td class="n">2</td><td>Jabalí</td><td class="n">90</td><td class="n">3</td></tr>
+              <tr><td>Cerdo</td><td class="n">65</td><td class="n">3</td><td>Vaca</td><td class="n">140</td><td class="n">5</td></tr>
+              <tr><td>Alce</td><td class="n">160</td><td class="n">5</td><td>Oso</td><td class="n">200</td><td class="n">4</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div data-spanel="equipo" hidden>
+          <h2 class="vg-h" data-k="Hoja 4 · Equipo">Armas y provisiones</h2>
+          <p class="vg-p">Todo se guarda en el inventario y se elige con la rueda (<kbd>Tab</kbd>): movés el mouse hacia lo que querés y soltás.</p>
+          <h3 class="vg-h3">Armas</h3>
+          <table class="vg-tbl">
+            <thead><tr><th>Arma</th><th>Cargador / reserva</th><th>Daño</th><th>Dónde está</th></tr></thead>
+            <tbody>
+              <tr><td>Pistola 9 mm</td><td class="n">15 / 45</td><td class="n">24</td><td>Casas del cazador de cada pueblo</td></tr>
+              <tr><td>Winchester<small>de palanca</small></td><td class="n">10 / 30</td><td class="n">75</td><td>Casas del cazador de cada pueblo</td></tr>
+              <tr><td>Revólver .38 Special<small>única</small></td><td class="n">6 / 24</td><td class="n">48</td><td>Ruinas de un viejo fortín de piedra</td></tr>
+              <tr><td>Escopeta<small>única</small></td><td class="n">4 / 16</td><td class="n">8 × 14</td><td>Cabaña de un leñador en el monte</td></tr>
+              <tr><td>Pistola de alta potencia<small>automática · única</small></td><td class="n">13 / 39</td><td class="n">30</td><td>Torre de vigilancia sobre una loma</td></tr>
+              <tr><td>Pistola semiautomática 9 mm<small>única</small></td><td class="n">12 / 48</td><td class="n">26</td><td>Refugio de cazadores en el bosque</td></tr>
+              <tr><td>Fusil de asalto AR-77 A3<small>automático · único</small></td><td class="n">30 / 90</td><td class="n">21</td><td>Búnker militar en las montañas</td></tr>
+              <tr><td>Hacha de leñador<small>cuerpo a cuerpo · única · tala árboles</small></td><td class="n">—</td><td class="n">20</td><td>Clavada en la pared de una casa de Villa Real</td></tr>
+              <tr><td>Cuchillo improvisado<small>cuerpo a cuerpo · único</small></td><td class="n">—</td><td class="n">14</td><td>Campamento abandonado del bosque</td></tr>
+              <tr><td>Cuchillo de caza<small>cuerpo a cuerpo · único</small></td><td class="n">—</td><td class="n">22</td><td>Torre de vigilancia (cuchillo)</td></tr>
+              <tr><td>Cuchillo de combate<small>cuerpo a cuerpo · único</small></td><td class="n">—</td><td class="n">32</td><td>Búnker militar en la nieve</td></tr>
+            </tbody>
+          </table>
+          <p class="vg-p small">El daño es por disparo; la escopeta tira 8 perdigones de 14. Mantené el clic derecho para apuntar: el arma se afirma, la mira se cierra y la dispersión baja. <kbd>R</kbd> recarga, <kbd>V</kbd> golpea con el arma.</p>
+          <h3 class="vg-h3">Provisiones</h3>
+          <table class="vg-tbl">
+            <thead><tr><th>Objeto</th><th>Comida</th><th>Vida</th><th>Energía</th></tr></thead>
+            <tbody>
+              <tr><td>Manzana</td><td class="n">+14</td><td class="n">+3</td><td class="n">—</td></tr>
+              <tr><td>Pan</td><td class="n">+34</td><td class="n">+3</td><td class="n">+6</td></tr>
+              <tr><td>Lata de frijoles</td><td class="n">+48</td><td class="n">+4</td><td class="n">+8</td></tr>
+              <tr><td>Carne fresca<small>de los animales</small></td><td class="n">+40</td><td class="n">+4</td><td class="n">+5</td></tr>
+              <tr><td>Barra de chocolate</td><td class="n">+12</td><td class="n">+2</td><td class="n">+28</td></tr>
+              <tr><td>Bebida energética</td><td class="n">—</td><td class="n">—</td><td class="n">+55</td></tr>
+              <tr><td>Venda</td><td class="n">—</td><td class="n">+25</td><td class="n">—</td></tr>
+              <tr><td>Botiquín</td><td class="n">—</td><td class="n">+75</td><td class="n">—</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div data-spanel="controles" hidden>
+          <h2 class="vg-h" data-k="Hoja 5 · Referencia">Controles</h2>
+          <p class="vg-p">Teclado y mouse. Las armas y los objetos se eligen con la rueda; no hay atajos numéricos.</p>
+          <div class="vg-keys">
+            <div class="grp"><h3>Moverse</h3>
+              <div class="kr"><span><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd></span><span>Caminar. Con <kbd>Shift</kbd>, correr</span></div>
+              <div class="kr"><span><kbd>Mouse</kbd></span><span>Mirar alrededor</span></div>
+              <div class="kr"><span><kbd>Espacio</kbd></span><span>Saltar, o levantarse del piso</span></div>
+              <div class="kr"><span><kbd>C</kbd></span><span>Agacharse (sigilo y puntería)</span></div>
+              <div class="kr"><span><kbd>Z</kbd></span><span>Tirarse al piso; corriendo, zambullida</span></div>
+            </div>
+            <div class="grp"><h3>Armas y objetos</h3>
+              <div class="kr"><span><kbd>Tab</kbd></span><span>Rueda de armas y objetos. <kbd>Q</kbd> y <kbd>E</kbd> cambian de página</span></div>
+              <div class="kr"><span><kbd>Clic derecho</kbd></span><span>Apuntar (mantener): mira firme, menos dispersión</span></div>
+              <div class="kr"><span><kbd>Clic</kbd> / <kbd>F</kbd></span><span>Disparar, o usar lo que tenés en la mano</span></div>
+              <div class="kr"><span><kbd>R</kbd></span><span>Recargar</span></div>
+              <div class="kr"><span><kbd>V</kbd></span><span>Golpear con el arma o a puñetazo; rompe ventanas</span></div>
+              <div class="kr"><span><kbd>Clic medio</kbd></span><span>Inspeccionar lo que tenés en la mano</span></div>
+            </div>
+            <div class="grp"><h3>Mundo y caballos</h3>
+              <div class="kr"><span><kbd>E</kbd></span><span>Abrir puertas, agarrar objetos, montar, faenar animales y asaltar o saquear personas</span></div>
+              <div class="kr"><span><kbd>X</kbd></span><span>Cargar, subir al caballo o soltar un cuerpo</span></div>
+              <div class="kr"><span>A caballo</span><span><kbd>W</kbd> avanza, <kbd>Shift</kbd> galope, <kbd>A</kbd> <kbd>D</kbd> giran, <kbd>E</kbd> baja</span></div>
+              <div class="kr"><span><kbd>M</kbd></span><span>Mapa grande del valle</span></div>
+              <div class="kr"><span><kbd>H</kbd></span><span>Mostrar u ocultar la ayuda en pantalla</span></div>
+              <div class="kr"><span><kbd>G</kbd></span><span>Cambiar la calidad gráfica</span></div>
+              <div class="kr"><span><kbd>Esc</kbd></span><span>Pausa: equipo, mapa, ajustes y controles</span></div>
+            </div>
+          </div>
+        </div>
+
+        <div data-spanel="ajustes" hidden>
+          <h2 class="vg-h" data-k="Hoja 6 · Configuración">Ajustes</h2>
+          <p class="vg-p">Los cambios se aplican al instante y quedan guardados en este navegador. Después se pueden tocar de nuevo desde la pausa.</p>
+          <div class="vg-set">
+            <div class="setrow">
+              <div class="lab"><b>Sensibilidad del mouse</b><output data-sensval>1.00×</output></div>
+              <input type="range" data-sens min="0.3" max="2.5" step="0.05" value="1" aria-label="Sensibilidad del mouse">
+            </div>
+            <div class="setrow">
+              <div class="lab"><b>Volumen</b><output data-volval>70%</output></div>
+              <input type="range" data-vol min="0" max="100" step="1" value="70" aria-label="Volumen">
+            </div>
+            <div class="setrow">
+              <div class="lab"><b>Calidad gráfica</b><output data-qualityval>Alta</output></div>
+              <div class="qbtns" role="group" aria-label="Calidad gráfica">
+                <button type="button" data-quality="0" aria-pressed="false">Baja</button>
+                <button type="button" data-quality="1" aria-pressed="false">Media</button>
+                <button type="button" data-quality="2" aria-pressed="false">Alta</button>
+              </div>
+            </div>
+          </div>
+          <h3 class="vg-h3" style="max-width:520px">Qué cambia cada nivel</h3>
+          <table class="vg-tbl" style="max-width:600px">
+            <thead><tr><th>Calidad</th><th>Sombras</th><th>Pasto</th><th>Nitidez</th></tr></thead>
+            <tbody>
+              <tr><td>Baja</td><td>no</td><td>no</td><td>resolución normal</td></tr>
+              <tr><td>Media</td><td>sí, suaves</td><td>sí</td><td>hasta 1,25×</td></tr>
+              <tr><td>Alta</td><td>sí, definidas</td><td>sí</td><td>hasta 1,75×</td></tr>
+            </tbody>
+          </table>
+          <p class="vg-p small">La sensibilidad va de 0,3× a 2,5×. En un equipo lento conviene bajar la calidad antes de tocar nada más; <kbd>G</kbd> la cambia sin salir del juego.</p>
+        </div>
+
+      </section>
+    </div>
+  </div>
+</div>
+<script>
+(function () {
+  var start = document.getElementById('start');
+  if (!start) return;
+  var tabs = Array.prototype.slice.call(start.querySelectorAll('[data-stab]'));
+  var paper = document.getElementById('vgpaper');
+  var sel = 0;
+  function show(i) {
+    sel = (i + tabs.length) % tabs.length;
+    var key = tabs[sel].getAttribute('data-stab');
+    tabs.forEach(function (b, n) { b.classList.toggle('on', n === sel); b.setAttribute('aria-current', n === sel ? 'true' : 'false'); });
+    start.querySelectorAll('[data-spanel]').forEach(function (p) { p.hidden = p.getAttribute('data-spanel') !== key; });
+    if (paper) paper.scrollTop = 0;
+  }
+  tabs.forEach(function (b, n) { b.addEventListener('click', function () { show(n); }); });
+  window.addEventListener('keydown', function (e) {
+    if (start.hidden) return;
+    var t = e.target, tag = t && t.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+    if (e.code === 'ArrowDown' || e.code === 'ArrowUp') { e.preventDefault(); show(sel + (e.code === 'ArrowDown' ? 1 : -1)); }
+    else if (e.code === 'Enter' || e.code === 'NumpadEnter') {
+      if (t && (t.id === 'startbtn' || t.id === 'contbtn' || (t.hasAttribute && t.hasAttribute('data-quality')))) return;
+      e.preventDefault();
+      var go = document.getElementById('contbtn'); if (!go || go.hidden) go = document.getElementById('startbtn'); if (go) go.click();
+    }
+  });
+  show(0);
+})();
+</script>
+
+<div id="shop" class="layer" hidden>
+  <div class="shop-box" role="dialog" aria-modal="true" aria-label="Armería">
+    <header><div><strong>Armería</strong><em id="shopsite"></em></div><div class="shop-money">$ <span id="shopmoney">0</span></div></header>
+    <nav><button type="button" data-st="buy" class="on">Comprar</button><button type="button" data-st="sell">Vender</button><button type="button" id="shopclose">Cerrar (Esc)</button></nav>
+    <div id="shoplist"></div>
+  </div>
+</div>
+
+<div id="pause" class="layer" hidden>
+  <div class="rdr" role="dialog" aria-modal="true" aria-label="Menú de pausa">
+    <header class="rdr-head">
+      <div class="rdr-brand"><strong>Valle Grande</strong><em>Pausa</em></div>
+      <div class="rdr-where"><span id="pauseplace">Monte Bravo</span><small id="pausepos">0 · 0</small></div>
+    </header>
+    <div class="rdr-body">
+      <nav class="rdr-menu" aria-label="Secciones de la pausa">
+        <button type="button" class="rdr-item" data-ptab="resume" data-act="resume"><span>Reanudar</span><small>Volver al valle</small></button>
+        <button type="button" class="rdr-item" data-ptab="arsenal"><span>Armas y provisiones</span><small>Lo que llevás encima</small></button>
+        <button type="button" class="rdr-item" data-ptab="map"><span>Mapa del valle</span><small>Dónde estás parado</small></button>
+        <button type="button" class="rdr-item" data-ptab="guardar"><span>Guardar partida</span><small id="savesub">Retomás donde estabas</small></button>
+        <button type="button" class="rdr-item" data-ptab="ajustes"><span>Ajustes</span><small>Puntería, volumen y gráficos</small></button>
+        <button type="button" class="rdr-item" data-ptab="controles"><span>Controles</span><small>Teclas y mouse</small></button>
+      </nav>
+      <section class="rdr-panel">
+        <div class="rdr-content">
+          <div data-ppanel="resume">
+            <h2 class="rdr-h" data-k="Valle Grande · Pausa">El valle te espera</h2>
+            <p class="rdr-p">La partida quedó detenida. Tomate tu tiempo para revisar lo que llevás, mirar el mapa o ajustar los controles antes de volver.</p>
+            <div id="pausevitals" class="rdr-vitals"></div>
+            <div class="rdr-now"><small>En la mano</small><b id="pauseweapon">Manos libres</b></div>
+            <div class="rdr-tips">
+              <p><b>Apuntar:</b> mantené apretado el <b>clic derecho</b> para afirmar el arma, cerrar la mira y reducir la dispersión.</p>
+              <p><b>Elegir:</b> con <kbd>Tab</kbd> abrís la rueda de armas y objetos; movés el mouse hacia lo que querés y soltás <kbd>Tab</kbd> para equiparlo. No hay teclas numéricas de acceso rápido.</p>
+              <p><b>Armas únicas:</b> el revólver, la escopeta, la alta potencia, la 9 mm y el AR-77 aparecen una sola vez en todo el valle, cada una en un lugar especial. La pestaña <b>Armas y provisiones</b> te recuerda dónde está cada una.</p>
+            </div>
+            <button id="pauseresume" class="rdr-go" type="button">Reanudar partida</button>
+          </div>
+          <div data-ppanel="arsenal" hidden>
+            <h2 class="rdr-h" data-k="Equipo">Armas y provisiones</h2>
+            <p class="rdr-p">Lo que llevás encima y lo que falta encontrar. Las armas y los objetos se eligen desde la rueda (<kbd>Tab</kbd>); las tres piezas nuevas son únicas en el mapa.</p>
+            <div id="pauseArsenal" class="rdr-arsenal"></div>
+          </div>
+          <div data-ppanel="map" hidden>
+            <h2 class="rdr-h" data-k="Territorio">Mapa del valle</h2>
+            <p class="rdr-p">Los pueblos aparecen con su nombre y las granjas como puntos claros. La flecha roja marca dónde estás y hacia dónde mirás.</p>
+            <div class="rdr-map"><canvas id="pausemap" width="900" height="900" aria-label="Mapa del valle"></canvas></div>
+            <p class="rdr-p small">Cada pueblo tiene su casa del cazador (con pistola y rifle sobre la mesa). Las tres armas nuevas aparecen una sola vez: <b>Revólver .38 Special</b>, <b>Escopeta</b> y <b>Pistola de alta potencia</b>.</p>
+            <p class="rdr-p small">Modelos 3D (CC-BY 4.0 en Sketchfab): cuchillos «Makeshift Knife» de cjsavage56, «Cuchillo» de carlosbarrera_10 y «Combat Knife» de DireRaven; hacha de leñador «Wooden Axe». Si querés acreditar a los autores de las armas nuevas, mirá la página de cada modelo.</p>
+          </div>
+          <div data-ppanel="guardar" hidden>
+            <h2 class="rdr-h" data-k="Partida">Guardar partida</h2>
+            <p class="rdr-p">Se guarda dónde estás, tu vida, comida y energía, lo que llevás (armas, cuchillos, provisiones y botín), lo que ya recogiste, las ventanas rotas y los animales abatidos. Al volver, el botón <b>Continuar partida</b> te deja exactamente ahí. También se guarda sola cada 20 segundos.</p>
+            <div class="rdr-now"><small>Último guardado</small><b id="saveinfo">Todavía no hay partida guardada</b></div>
+            <p style="margin:14px 0 0"><button id="savenow" class="rdr-go" type="button">Guardar ahora</button> <button id="savedel" class="rdr-go" type="button" style="background:linear-gradient(180deg,#5a4a3a,#3a2e22);border-color:#2a1f16">Borrar partida</button></p>
+            <p class="rdr-p small">La partida queda en este navegador. Si abrís el juego en otro navegador o equipo, empieza de cero.</p>
+          </div>
+          <div data-ppanel="ajustes" hidden>
+            <h2 class="rdr-h" data-k="Configuración">Ajustes</h2>
+            <p class="rdr-p">Los cambios se aplican al instante y quedan guardados en este navegador.</p>
+            <div class="rdr-set">
+              <div class="setrow">
+                <div class="lab"><b>Sensibilidad del mouse</b><output data-sensval>1.00×</output></div>
+                <input type="range" data-sens min="0.3" max="2.5" step="0.05" value="1" aria-label="Sensibilidad del mouse">
+              </div>
+              <div class="setrow">
+                <div class="lab"><b>Volumen general</b><output data-volval>70%</output></div>
+                <input type="range" data-vol min="0" max="100" step="1" value="70" aria-label="Volumen general">
+              </div>
+              <div class="setrow">
+                <div class="lab"><b>Calidad gráfica</b><output data-qualityval>Alta</output></div>
+                <div class="qbtns" role="group" aria-label="Calidad gráfica">
+                  <button type="button" data-quality="0" aria-pressed="false">Baja</button>
+                  <button type="button" data-quality="1" aria-pressed="false">Media</button>
+                  <button type="button" data-quality="2" aria-pressed="false">Alta</button>
+                </div>
+                <small class="rdr-note">Baja: más fluido en equipos lentos · Alta: sombras y vegetación completa.</small>
+              </div>
+            </div>
+          </div>
+          <div data-ppanel="controles" hidden>
+            <h2 class="rdr-h" data-k="Referencia">Controles</h2>
+            <p class="rdr-p">Teclado y mouse. Las armas y los objetos se eligen con la rueda; no hay teclas numéricas de acceso rápido.</p>
+            <div class="rdr-keys">
+              <div class="kr"><span><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd></span><span>Caminar · con <kbd>Shift</kbd>, correr</span></div>
+              <div class="kr"><span><kbd>Ratón</kbd></span><span>Mirar alrededor</span></div>
+              <div class="kr"><span><kbd>Clic derecho</kbd></span><span>Apuntar (mantener): mira firme, FOV cerrado y menos dispersión</span></div>
+              <div class="kr"><span><kbd>Clic izquierdo</kbd> / <kbd>F</kbd></span><span>Disparar o usar lo que tenés en la mano</span></div>
+              <div class="kr"><span><kbd>R</kbd></span><span>Recargar el arma</span></div>
+              <div class="kr"><span><kbd>Tab</kbd></span><span>Rueda de armas y objetos · <kbd>Q</kbd> / <kbd>E</kbd> cambian de página</span></div>
+              <div class="kr"><span><kbd>E</kbd></span><span>Abrir puertas, agarrar objetos y faenar animales abatidos</span></div>
+              <div class="kr"><span><kbd>V</kbd></span><span>Golpear con el arma, puñetazo o romper ventanas</span></div>
+              <div class="kr"><span><kbd>Espacio</kbd></span><span>Saltar / levantarse del piso</span></div>
+              <div class="kr"><span><kbd>C</kbd> / <kbd>Z</kbd></span><span>Agacharse / echarse al piso (corriendo, zambullida)</span></div>
+              <div class="kr"><span><kbd>Clic medio</kbd></span><span>Inspeccionar el arma o el objeto en la mano</span></div>
+              <div class="kr"><span><kbd>M</kbd> / <kbd>H</kbd></span><span>Mapa grande / ayuda en pantalla</span></div>
+              <div class="kr"><span><kbd>G</kbd></span><span>Cambiar la calidad gráfica</span></div>
+              <div class="kr"><span><kbd>Esc</kbd></span><span>Abrir este menú de pausa o volver al juego</span></div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+    <footer class="rdr-foot">
+      <span><kbd>↑</kbd> <kbd>↓</kbd> recorrer el menú</span>
+      <span><kbd>Enter</kbd> abrir</span>
+      <span><kbd>Esc</kbd> volver al juego</span>
+      <span class="rdr-quote">«El valle no se apura.»</span>
+    </footer>
+  </div>
+</div>
+<div id="scare" hidden aria-hidden="true">
+  <svg viewBox="0 0 400 400" xmlns="http://www.w3.org/2000/svg">
+    <defs><radialGradient id="fg" cx="50%" cy="45%" r="60%"><stop offset="0" stop-color="#4a4038"/><stop offset="1" stop-color="#0c0908"/></radialGradient></defs>
+    <path d="M60 70 L120 150 Q200 110 280 150 L340 70 L330 190 Q380 250 300 350 Q200 395 100 350 Q20 250 70 190 Z" fill="url(#fg)" stroke="#000" stroke-width="4"/>
+    <path d="M110 215 Q200 270 290 215 Q300 330 200 372 Q100 330 110 215 Z" fill="#350808"/>
+    <path d="M118 222 L132 262 L146 232 L160 272 L174 238 L188 278 L200 240 L212 278 L226 238 L240 272 L254 232 L268 262 L282 222 Z" fill="#f4efe0"/>
+    <path d="M128 340 L140 305 L152 345 L166 312 L178 358 L200 318 L222 358 L234 312 L248 345 L260 305 L272 340 Z" fill="#f4efe0"/>
+    <path d="M200 250 L170 300 Q200 316 230 300 Z" fill="#a31515"/>
+    <path d="M92 182 L170 168 L176 210 L104 214 Z" fill="#ff1c0c"/><path d="M308 182 L230 168 L224 210 L296 214 Z" fill="#ff1c0c"/>
+    <ellipse cx="140" cy="190" rx="9" ry="15" fill="#000"/><ellipse cx="260" cy="190" rx="9" ry="15" fill="#000"/>
+    <path d="M100 150 L170 176 M300 150 L230 176" stroke="#000" stroke-width="12" stroke-linecap="round"/>
+    <path d="M188 206 L212 206 L200 234 Z" fill="#000"/>
+  </svg>
+</div>
+<div id="err" class="layer" hidden></div>
+<div id="mapwrap" class="layer" hidden><canvas id="bigmap" width="900" height="900"></canvas></div>
+
+<div id="compass" class="hud">N 000°</div>
+<div id="topleft" class="hud"><div id="place">Campo abierto</div><small>H · ayuda &nbsp; M · mapa</small></div>
+<div id="help" class="hud" hidden>
+  <div><kbd>W A S D</kbd> moverse &nbsp; <kbd>Shift</kbd> correr</div>
+  <div><kbd>C</kbd> agacharse &nbsp; <kbd>Z</kbd> piso / zambullida</div>
+  <div><kbd>Espacio</kbd> saltar &nbsp; <kbd>E</kbd> usar</div>
+  <div><kbd>1</kbd>–<kbd>0</kbd> no se usan &nbsp; <kbd>Clic der.</kbd> apuntar &nbsp; <kbd>Clic izq.</kbd> / <kbd>F</kbd> disparar &nbsp; <kbd>R</kbd> recargar &nbsp; <kbd>V</kbd> golpear</div>
+  <div><kbd>Tab</kbd> rueda de armas y objetos (<kbd>Q</kbd> <kbd>E</kbd> página) &nbsp; <kbd>Clic medio</kbd> inspeccionar &nbsp; <kbd>Esc</kbd> pausa &nbsp; <kbd>G</kbd> calidad</div>
+</div>
+<div id="cross" class="hud"></div>
+<div id="prompt" class="hud" hidden></div>
+<div id="hint" class="hud" hidden></div>
+<div id="hitflash"></div>
+<div id="wheel" class="hud" hidden></div>
+<div id="hotbar" class="hud"></div>
+<div id="vitals" class="hud"></div>
+<div id="minibox" class="hud"><canvas id="mini" width="360" height="360"></canvas></div>
+<div id="status" class="hud"><div id="stance">De pie</div><div id="ammo"></div><div id="wname">Sin arma</div></div>
+
+<script type="importmap">
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }
+</script>
+<script type="module" src="js/main.js"></script>
+
+
+</body></html>
